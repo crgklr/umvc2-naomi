@@ -1,0 +1,4 @@
+/build/
+/app/target/
+*.bin
+__pycache__/

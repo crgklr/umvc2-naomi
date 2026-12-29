@@ -1,0 +1,13 @@
+# Where the packages are built. Old on purpose: what is linked here runs on Ubuntu 22.04, Debian 12, Fedora 36 and everything newer.
+# The Windows version is linked with MinGW and needs nothing that Windows does not have.
+FROM docker.io/library/ubuntu:22.04
+RUN apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -qy --no-install-recommends \
+    build-essential ca-certificates curl file git libfontconfig-dev pkg-config gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \
+    libxkbcommon-x11-0 libgl1-mesa-dri libegl1 xvfb xdotool imagemagick && rm -rf /var/lib/apt/lists/*
+ENV RUSTUP_HOME=/rust CARGO_HOME=/cargo PATH=/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1 -c clippy -c rustfmt -t x86_64-pc-windows-gnu
+RUN set -e; get() { curl -fsSLo "/opt/$1" "$2"; echo "$3  /opt/$1" | sha256sum -c; }; \
+    get appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0; \
+    get runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d; \
+    chmod +x /opt/appimagetool
+WORKDIR /work

@@ -1,0 +1,32 @@
+The songs of the added stages, and the computer's teams: see sel_cpu.c.
+
+<<<<<<< 2
+stream_req( stage_no ) ;
+=======
+stream_req( arcade_stage_song( stage_no ) ) ;
+>>>>>>>
+
+<<<<<<<
+#include "player.h"
+=======
+#include "player.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+			ch = ( pl_work + no )[0].load_type ;
+=======
+			ch = fighter_ticket( ( pl_work + no )[0].load_type ) ;
+>>>>>>>
+
+<<<<<<<
+			ch = ( pl_work + no )[2].load_type ;
+=======
+			ch = fighter_ticket( ( pl_work + no )[2].load_type ) ;
+>>>>>>>
+
+<<<<<<<
+			ch = ( pl_work + no )[4].load_type ;
+=======
+			ch = fighter_ticket( ( pl_work + no )[4].load_type ) ;
+>>>>>>>

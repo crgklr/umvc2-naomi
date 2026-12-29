@@ -1,0 +1,23 @@
+The added stages take their turns.
+
+<<<<<<<
+void stage_decide( void )
+{
+=======
+#include "arcade_stages.h"
+void stage_decide( void )
+{
+>>>>>>>
+
+<<<<<<<
+#else
+	stage_no_set() ;
+#endif
+}
+=======
+#else
+	stage_no_set() ;
+#endif
+	arcade_stage_decide() ;
+}
+>>>>>>>

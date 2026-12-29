@@ -1,0 +1,50 @@
+The computer's team, out of the same 64 numbers: the three bosses' stand for the fighters past 63 (fighter_roster.h: fighter_draw_id).
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<< 3
+sel_w.char_open[ow->pl_index][hi]
+=======
+pool[hi]
+>>>>>>>
+
+<<<<<<<
+				bit = ow->beat_flag[hi] ^ pool[hi] ;
+=======
+				bit = ~ow->beat_flag[hi] & pool[hi] ;
+>>>>>>>
+
+<<<<<<<
+	Uint32 got[2] ;
+=======
+	Uint32 got[2], pool[2] ;
+>>>>>>>
+
+<<<<<<<
+	got[0] = got[1] = 0 ;
+=======
+	pool[0] = sel_w.char_open[ow->pl_index][0] & 0xf8ffffff ;
+	pool[1] = sel_w.char_open[ow->pl_index][1] & 0x07ffffff ;
+	for( i = FIGHTER_FIRST ; i < FIGHTER_END ; i ++ ){
+		no = fighter_ticket( i ) ;
+		if( host_fighter_cells() & fighter_bit( i ) ) pool[no >> 5] |= 1 << ( no & 31 ) ;
+	}
+	got[0] = got[1] = 0 ;
+>>>>>>>
+
+<<<<<<<
+.load_type = hi * 32 + no ;
+=======
+.load_type = fighter_draw_id( hi * 32 + no ) ;
+>>>>>>>
+
+<<<<<<<
+.pl_personal = sel_personal_tbl[pl_work[pl_w->timer1 * 2 + side].load_type] ;
+=======
+.pl_personal = FIGHTER_FIELD( pl_work[pl_w->timer1 * 2 + side].load_type, sel_personal_tbl, assist ) ;
+>>>>>>>

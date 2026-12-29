@@ -1,0 +1,38 @@
+How far the globe turns for them.
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+sel_turn_ang_tbl[side][tw->load_type][0]
+=======
+SEL_TURN( 0 )
+>>>>>>>
+
+<<<<<<<
+sel_turn_ang_tbl[side][tw->load_type][1]
+=======
+SEL_TURN( 1 )
+>>>>>>>
+
+<<<<<<<
+static void sel_turn_main( PLAYER_WORK *ew );
+=======
+static void sel_turn_main( PLAYER_WORK *ew );
+#define SEL_TURN( n )	( fighter_extra( slot ) ? arcade_turn( slot )[side * 2 + n] : sel_turn_ang_tbl[side][slot][n] )
+>>>>>>>
+
+<<<<<<<
+	PLAYER_WORK *ew ;
+
+	if( !( ew = work_get
+=======
+	PLAYER_WORK *ew ;
+	int slot = sel_globe_slot( tw->load_type ) ;
+
+	if( !( ew = work_get
+>>>>>>>

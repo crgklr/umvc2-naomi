@@ -1,0 +1,18 @@
+UMVC2's own file: the fighters' reflections in the wet roof of Osaka, which its sprite drawing adds, are drawn by the arcade's code.
+
+<<<<<<<
+extern void host_sprite_shadow( Float feet, Float ground, Float eye_z ) ;
+=======
+extern void arcade_sprite_reflect( PLAYER_WORK *w, Float ground ) ;
+>>>>>>>
+
+<<<<<<<
+		host_sprite_shadow( nlFloor( w->disp_y ), sy, scr_work.eye[1].z ) ;
+=======
+>>>>>>>
+
+<<<<<<<
+host_sprite_shadow( 0.0f, 0.0f, 0.0f )
+=======
+arcade_sprite_reflect( w, sy )
+>>>>>>>

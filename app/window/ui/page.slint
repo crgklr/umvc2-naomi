@@ -1,0 +1,151 @@
+import { Theme, Ink, Face, Words, Poster, Paragraph, Side } from "look.slint";
+import { Key, Link } from "key.slint";
+import { Board } from "board.slint";
+
+export enum PageKind { done, trouble, about }
+
+export global PageView {
+    in property <PageKind> kind;
+    in property <[string]> title;
+    // What the sentences say, and the file they begin with, if they do.
+    in property <string> code;
+    in property <string> text;
+    // The main key, and the one that leads back.
+    in property <string> main;
+    in property <string> back;
+    callback main-key;
+    callback back-key;
+    // To the page of Booty, which sends the ROM to the cabinet.
+    callback booty;
+    // What leads to a newer version of this app, if there is one.
+    in property <string> newer;
+    callback get-newer;
+}
+
+// Large words, a few sentences and two keys.
+export component Page inherits Rectangle {
+    // It is in the window now.
+    in property <bool> here;
+    property <bool> done: PageView.kind == PageKind.done;
+    property <color> fill: root.done ? Theme.maroon : PageView.kind == PageKind.about ? Theme.violet : Theme.yellow;
+    property <color> on: root.fill == Theme.yellow ? Theme.ink : Theme.white;
+    property <length> words-x: root.done ? 48px + min(root.width * 0.47, (root.height - root.band) * 0.98) + 52px : 64px;
+    property <length> room: root.width - root.words-x - (root.done ? 40px : 64px);
+    property <length> band: 96px;
+    background: root.fill;
+    clip: true;
+    public function take() { main.take(); }
+
+    // The cartridge goes into the board, and the words land with it.
+    property <bool> shown;
+    property <bool> now-here: root.here;
+    changed now-here => { if (root.here) { root.shown = true; } }
+    // The look of the select screen, drawn by tools/draw_backdrop.py: dark red and blue text, and the globe behind the board.
+    // Drawn once and kept: only what is in front of it moves.
+    if root.done: Rectangle {
+        cache-rendering-hint: true;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: @image-url("../assets/board/backdrop.jpg");
+            image-fit: cover;
+        }
+        Image {
+            width: min(root.width * 0.47, (root.height - root.band) * 0.98) * 1.5;
+            height: self.width;
+            // Its rim, a twentieth in from the edge of the picture, stays clear of the words.
+            x: root.words-x - 20px - self.width * 0.95;
+            y: (root.height - root.band - self.height) / 2 + 6px;
+            source: @image-url("../assets/board/globe.png");
+        }
+        // A dark red haze over all of it, so that it stays behind the board and the words. Thicker on the words' side.
+        Rectangle {
+            background: @linear-gradient(90deg, #4a0a20a0 0%, #430920a8 45%, #33071acc 70%, #33071acc 100%);
+        }
+        // Interlaced, like a cabinet's screen: every other pair of lines is darker.
+        Rectangle {
+            for line in ceil(root.height / (2 * root.pair)): Rectangle {
+                y: line * 2 * root.pair;
+                height: root.pair;
+                background: #0a000566;
+            }
+        }
+    }
+    // Whole pixels of the screen at any scale.
+    property <length> pair: max(1, round(2px / 1phx)) * 1phx;
+    if root.done: board := Board {
+        x: 48px;
+        y: (root.height - root.band - self.height) / 2 + 6px;
+        width: min(root.width * 0.47, (root.height - root.band) * 0.98);
+        go: root.shown;
+        property <float> now-hit: self.hit;
+        changed now-hit => { root.landed = self.now-hit > 0; }
+    }
+    property <bool> landed;
+    property <length> away: root.done && !root.landed ? root.width - root.words-x : 0px;
+    animate away { duration: 190ms; easing: ease-out-expo; }
+
+    words := Poster {
+        x: root.words-x + root.away;
+        property <length> all: self.tall + 40px + more.tall + root.link-room;
+        y: max(56px, (root.height - root.band - self.all) / 2 + 12px);
+        room: root.room;
+        // What the sentences and the keys leave for it.
+        property <length> left: root.height - root.band - 56px - 40px - more.tall - root.link-room - 32px;
+        largest: min(root.height * (PageView.kind == PageKind.about ? 0.12 : root.done ? 0.25 : 0.3),
+            (self.left / max(1, PageView.title.length) - self.gap) / Theme.cap);
+        gap: min(26px, root.height * 0.034);
+        lines: PageView.title;
+        color: root.on;
+    }
+    more := Paragraph {
+        x: root.words-x + root.away;
+        y: words.y + words.tall + 40px;
+        room: min(root.room, 900px);
+        size: root.done ? clamp(root.width * 0.0217, 19px, 26px) : 26px;
+        code: PageView.code;
+        text: PageView.text;
+        color: root.on;
+    }
+    // To Booty's page and to a newer app, below the sentences.
+    property <bool> newer: PageView.newer != "" && PageView.kind != PageKind.about;
+    property <int> links: (root.done ? 1 : 0) + (root.newer ? 1 : 0);
+    property <length> link-room: root.links > 0 ? 32px + more.size * (Theme.cap + 1.6 * (root.links - 1)) : 0px;
+    if root.done: Link {
+        x: root.words-x + root.away;
+        y: more.y + more.tall + 32px - (self.height - self.tall) / 2;
+        text: "Get Booty";
+        size: more.size;
+        color: Theme.yellow;
+        go => { PageView.booty(); }
+    }
+    if root.newer: Link {
+        x: root.words-x + root.away;
+        y: more.y + more.tall + 32px - (self.height - self.tall) / 2 + 1.6 * (root.links - 1) * more.size;
+        text: PageView.newer;
+        size: more.size;
+        color: root.done ? Theme.yellow : root.on;
+        go => { PageView.get-newer(); }
+    }
+
+    main := Key {
+        x: root.width - self.width;
+        y: root.height - self.height;
+        width: max(300px, root.width * 0.28);
+        height: root.band;
+        text: PageView.main;
+        fill: root.fill == Theme.yellow ? Theme.ink : Theme.yellow;
+        text-color: root.fill == Theme.yellow ? Theme.white : Theme.ink;
+        go => { PageView.main-key(); }
+    }
+    if PageView.back != "": Key {
+        x: main.x - self.width;
+        y: root.height - self.height;
+        width: 240px;
+        height: root.band;
+        text: PageView.back;
+        fill: root.done ? Theme.violet : Theme.tone(root.fill, root.on, 0.2);
+        text-color: root.on;
+        go => { PageView.back-key(); }
+    }
+}

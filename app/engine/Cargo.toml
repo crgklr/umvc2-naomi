@@ -1,0 +1,43 @@
+[package]
+name = "umvc2-naomi-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Makes Ultimate Marvel vs. Capcom 2 for the NAOMI out of two of its ROMs"
+
+[lints]
+workspace = true
+
+[features]
+# For examples/maintain.rs, which makes the payload that the engine is built with otherwise.
+maintain = []
+
+[dependencies]
+flate2 = "1"
+fs4 = "1"
+libm = "0.2"
+log.workspace = true
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz", "optimization"] }
+miniz_oxide = "0.9"
+rayon = "1"
+regex-lite = "0.1"
+serde_json = "1"
+sha2 = "0.11"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tar = { version = "0.4", default-features = false }
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+
+[build-dependencies]
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz", "encoder", "optimization"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[[example]]
+name = "maintain"
+required-features = ["maintain"]
+
+[[test]]
+name = "whole"
+harness = false

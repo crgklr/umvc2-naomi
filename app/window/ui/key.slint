@@ -1,0 +1,123 @@
+import { Theme, Ink, Face, Words, Side } from "look.slint";
+
+// Whether the last thing used was the keyboard: only then is it shown where the keyboard is.
+export global Keyboard {
+    in-out property <bool> used;
+}
+
+// A flat block that does something. It turns white the moment it is pressed, like a hit in a fighting game, and lets go in a
+// tenth of a second. Click it, or reach it with Tab and press Enter or Space.
+export component Key inherits Rectangle {
+    in property <string> text;
+    in property <color> fill;
+    in property <color> text-color: Theme.white;
+    in property <Face> face: Face.label;
+    // The largest type its words may be set in.
+    in property <length> size: 30px;
+    in property <bool> enabled: true;
+    callback go;
+
+    public function take() { scope.focus(); }
+
+    property <bool> down: touch.pressed || scope.down;
+    property <float> lit: root.down ? 1 : 0;
+    animate lit { duration: root.down ? 0ms : 110ms; }
+    property <color> now-fill: touch.has-hover && root.enabled ? Theme.tone(root.fill, root.text-color, 0.14) : root.fill;
+    animate now-fill { duration: 80ms; }
+    property <color> now-text: root.lit > 0.5 ? Theme.ink : root.text-color;
+    background: Theme.white.mix(root.now-fill, root.lit);
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.go(); }
+
+    scope := FocusScope {
+        property <bool> down;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                Keyboard.used = true;
+                self.down = true;
+                return accept;
+            }
+            reject
+        }
+        key-released(event) => {
+            if (self.down && (event.text == Key.Return || event.text == " ")) {
+                self.down = false;
+                root.go();
+                return accept;
+            }
+            reject
+        }
+        focus-lost(reason) => { self.down = false; }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => { if (event.kind == PointerEventKind.down) { Keyboard.used = false; } }
+        clicked => { root.go(); }
+    }
+    property <length> fitted: min(root.size, (root.width - 2 * Theme.margin) / max(0.1, Ink.width(root.text, root.face)));
+    Words {
+        x: root.width / 2;
+        y: (root.height - root.fitted * Theme.cap) / 2;
+        text: root.text;
+        face: root.face;
+        size: root.fitted;
+        side: Side.center;
+        color: root.now-text;
+    }
+    // Where the keyboard is.
+    Rectangle {
+        x: 0px;
+        y: parent.height - self.height;
+        width: 100%;
+        height: scope.has-focus && Keyboard.used ? 12px : 0px;
+        background: root.now-text;
+        animate height { duration: 90ms; easing: ease-out; }
+    }
+}
+
+// Words in a sentence that lead to a page in the browser.
+export component Link {
+    in property <string> text;
+    in property <length> size: Theme.body-size;
+    in property <color> color;
+    callback go;
+    out property <length> tall: root.size * Theme.cap;
+    width: root.size * Ink.width(root.text, Face.body);
+    height: root.size * 1.5;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.go(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                Keyboard.used = true;
+                root.go();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Keyboard.used = false; root.go(); }
+    }
+    property <color> now: touch.pressed || touch.has-hover ? Theme.white : root.color;
+    Words {
+        x: 0px;
+        y: (root.height - root.tall) / 2;
+        text: root.text;
+        size: root.size;
+        color: root.now;
+    }
+    Rectangle {
+        x: 0px;
+        y: (root.height + root.tall) / 2 + 5px;
+        height: scope.has-focus && Keyboard.used ? 5px : 2px;
+        background: root.now;
+    }
+}

@@ -1,0 +1,7 @@
+The light around them.
+
+<<<<<<<
+sel_glow_step_tbl[w->pl_type][w->sub_type]
+=======
+FIGHTER_FIELD( w->pl_type, sel_glow_step_tbl, glow )[w->sub_type]
+>>>>>>>

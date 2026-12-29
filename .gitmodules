@@ -1,0 +1,8 @@
+[submodule "upstream/UMVC2"]
+	path = upstream/UMVC2
+	url = https://github.com/djultra64/UMVC2
+	shallow = true
+[submodule "upstream/mvc2-naomi-dc"]
+	path = upstream/mvc2-naomi-dc
+	url = https://github.com/gibletto/mvc2-naomi-dc
+	shallow = true

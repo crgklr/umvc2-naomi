@@ -1,0 +1,116 @@
+The globe with the added places, and an added fighter's portrait: ef05_char_set with their own picture (UMVC2's ef05_extra_set).
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<< 11
+ef05_board_pos_tbl[ew->routine_3]
+=======
+( *arcade_pos( ew->routine_3 ) )
+>>>>>>>
+
+<<<<<<< 2
+ef05_pos_tbl[ew->sub_type]
+=======
+sel_globe_pos( ew->sub_type )
+>>>>>>>
+
+<<<<<<< 6
+ef05_pos_tbl[no]
+=======
+sel_globe_pos( no )
+>>>>>>>
+
+<<<<<<<
+ef05_cell_tbl[ew->sub_type].col ;
+
+
+=======
+sel_globe_cell( ew->sub_type ).col ;
+
+
+>>>>>>>
+
+<<<<<<<
+ef05_cell_tbl[no].col
+=======
+sel_globe_cell( no ).col
+>>>>>>>
+
+<<<<<<<
+	ew->routine_3 = ew->sub_type ;
+=======
+	ew->routine_3 = sel_globe_slot( no ) ;
+	if( ew->routine_3 != no ) ew->obj = arcade_corner_tile( ew->routine_3, ef05_row_model( ew->routine_3 ), ew->obj ) ;
+>>>>>>>
+
+<<<<<<<
+	for( i = 0 ; i < 59 ; i ++ ) ef05_char_set( i ) ;
+=======
+	for( i = 0 ; i < 59 ; i ++ ) ef05_char_set( i ) ;
+	for( i = FIGHTER_FIRST ; i < FIGHTER_END ; i ++ ) if( host_fighter_cells() & fighter_bit( i ) ) ef05_extra_set( i ) ;
+>>>>>>>
+
+<<<<<<<
+		side = pick & 1 ;
+=======
+		side = 0 ;	/* pick is never set: the stack pointer is in it, a multiple of 4 */
+>>>>>>>
+
+<<<<<<<
+static void ef05_char_set( Sint32 no );
+=======
+static void ef05_char_set( Sint32 no );
+static void ef05_extra_set( int id );
+
+/* the model of a cell, or of the one beside it for an open corner */
+static int *ef05_row_model( int slot )
+{
+	const EF05_CELL *cell = arcade_cell( slot ) ;
+	int no = ef05_grid_tbl[cell->row][cell->col] ;
+
+	if( no < 0 ) no = ef05_grid_tbl[cell->row][cell->col ? 6 : 1] ;
+	return obj_dm01->obj[( no >= 27 ? no - 3 : no ) + 10] ;
+}
+>>>>>>>
+
+<<<<<<<
+static void ef05_come( PLAYER_WORK *ew );
+=======
+/* an added fighter's portrait: ef05_char_set with their own picture (UMVC2's ef05_extra_set) */
+static void ef05_extra_set( int id )
+{
+	PLAYER_WORK *ew ;
+	const VEC3 *pos = &sel_globe_pos( id ) ;
+
+	if( !( ew = work_get( 0, CHAIN_SET, LIST_END ) ) ) return ;
+	ew->type = id ;
+	ew->disp_flag = 1 ;
+	ew->jmp_addr = ef05_main ;
+	ew->base_mtx = &sel_back_w->obj_mtx ;
+	ew->obj = arcade_tile( id, ef05_row_model( sel_globe_slot( id ) ) ) ;
+	ew->sub_type = id ;
+	ew->routine_3 = sel_globe_slot( id ) ;
+	ew->ef_no = 0 ;
+	ew->pos.x = pos->x + ( pos->x < 0.0f ? -900.0f : 900.0f ) ;
+	ew->pos.y = pos->y - 100.0f ;
+	ew->pos.z = pos->z + 800.0f ;
+	ef05_timer_set( ew ) ;
+	ew->timer0 += nlRand() & 3 ;
+	ew->rot[0] = 0 ;
+	ef05_rot_set( ew, id ) ;
+	ew->rot[2] = 0 ;
+	ew->obj_flag = OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y | OBJ_ROT_Z | OBJ_SCALE | OBJ_FADE | OBJ_BRIGHT ;
+	ew->fade.r = ew->fade.g = ew->fade.b = 1.0f ;
+	ew->scale.x = ew->scale.y = ew->scale.z = 1.0f ;
+	ew->work3 = 0 ;
+	ew->dir = 0 ;
+	sel_port_set( ew ) ;
+}
+
+static void ef05_come( PLAYER_WORK *ew );
+>>>>>>>

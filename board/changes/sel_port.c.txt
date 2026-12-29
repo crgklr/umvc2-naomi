@@ -1,0 +1,14 @@
+Their places on the globe.
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+ef05_cell_tbl[pl_w->sub_type].row
+=======
+sel_globe_cell( pl_w->sub_type ).row
+>>>>>>>

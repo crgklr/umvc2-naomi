@@ -1,0 +1,15 @@
+The standing figure at the size the fight draws it.
+
+<<<<<<<
+#include "player.h"
+=======
+#include "player.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+	ew->type = pl_w->pl_index ;
+=======
+	ew->type = pl_w->pl_index ;
+	ew->disp_func = arcade_stand_disp ;
+>>>>>>>

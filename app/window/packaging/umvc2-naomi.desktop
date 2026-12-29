@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=umvc2-naomi
+Comment=Make Ultimate Marvel vs. Capcom 2 for the NAOMI
+Exec=umvc2-naomi
+Icon=umvc2-naomi
+Categories=Utility;
+Terminal=false
+StartupWMClass=umvc2-naomi

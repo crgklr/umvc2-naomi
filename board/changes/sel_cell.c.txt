@@ -1,0 +1,83 @@
+The gold borders of the fighters whose extra colors are open: the added ones have theirs once everyone has.
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<< 7
+ef05_pos_tbl[no]
+=======
+sel_globe_pos( no )
+>>>>>>>
+
+<<<<<<< 2
+ef05_pos_tbl[ew->sub_type]
+=======
+sel_globe_pos( ew->sub_type )
+>>>>>>>
+
+<<<<<<<
+ef05_cell_tbl[no].row
+=======
+sel_globe_cell( no ).row
+>>>>>>>
+
+<<<<<<<
+static void sel_cell_make( Uint8 no );
+=======
+static void sel_cell_make( Uint8 no );
+
+static int sel_colors_complete( const Sint32 *mask )
+{
+	return ( mask[0] & 0xf8ffffff ) == 0xf8ffffff && ( mask[1] & 0x07ffffff ) == 0x07ffffff ;
+}
+
+static void sel_extra_borders( void )
+{
+	int id ;
+
+	for( id = FIGHTER_FIRST ; id < FIGHTER_END ; id ++ ) if( host_fighter_cells() & fighter_bit( id ) ) sel_cell_make( id ) ;
+}
+>>>>>>>
+
+<<<<<<<
+			if( SEL_CELL_LW( ew )->mask[i] & bit ) sel_cell_make( i * 32 + j ) ;
+		}
+	}
+=======
+			if( SEL_CELL_LW( ew )->mask[i] & bit ) sel_cell_make( i * 32 + j ) ;
+		}
+	}
+	if( sel_colors_complete( SEL_CELL_LW( ew )->mask ) ) sel_extra_borders() ;
+>>>>>>>
+
+<<<<<<<
+	Sint32 now[2] ;
+	Sint8 i ;
+	Sint8 j ;
+	Sint32 bit ;
+=======
+	Sint32 now[2] ;
+	Sint8 i ;
+	Sint8 j ;
+	Sint32 bit ;
+	int complete = sel_colors_complete( SEL_CELL_LW( ew )->mask ) ;
+>>>>>>>
+
+<<<<<<<
+					sel_cell_make( i * 32 + j ) ;
+				}
+			}
+		}
+	}
+=======
+					sel_cell_make( i * 32 + j ) ;
+				}
+			}
+		}
+	}
+	if( !complete && sel_colors_complete( SEL_CELL_LW( ew )->mask ) ) sel_extra_borders() ;
+>>>>>>>

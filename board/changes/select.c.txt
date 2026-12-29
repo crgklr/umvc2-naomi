@@ -1,0 +1,60 @@
+Who can be taken. The added fighters have a mask of their own: the game's two words are saved, and have no bits to spare. They have all six colors,
+as UMVC2 gives them.
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+	sel_w.char_ex[side][0] = 0 ;
+=======
+	arcade_free[side] = host_fighter_cells() ;
+	sel_w.char_ex[side][0] = 0 ;
+>>>>>>>
+
+<<<<<<<
+	sel_w.char_ex[pl_w->pl_index][0] = 0 ;
+=======
+	arcade_free[pl_w->pl_index] = host_fighter_cells() ;
+	sel_w.char_ex[pl_w->pl_index][0] = 0 ;
+>>>>>>>
+
+<<<<<<<
+		hi = char_bit_get( &bit, pl_work[pl_w->pl_index + i * 2].load_type ) ;
+=======
+		if( fighter_extra( pl_work[pl_w->pl_index + i * 2].load_type ) ) continue ;
+		hi = char_bit_get( &bit, pl_work[pl_w->pl_index + i * 2].load_type ) ;
+>>>>>>>
+
+<<<<<<<
+	if( sel_w.same_flag == 0 ){
+		hi = char_bit_get
+=======
+	if( fighter_extra( tw->load_type ) ){
+		if( !sel_w.same_flag ) arcade_free[side] &= ~fighter_bit( tw->load_type ) ;
+		return ;
+	}
+	if( sel_w.same_flag == 0 ){
+		hi = char_bit_get
+>>>>>>>
+
+<<<<<<<
+	hi = char_bit_get( &bit, tw->load_type ) ;
+	return sel_w.char_free[side][hi] & bit ;
+=======
+	if( fighter_extra( tw->load_type ) ) return arcade_free[side] & fighter_bit( tw->load_type ) ;
+	hi = char_bit_get( &bit, tw->load_type ) ;
+	return sel_w.char_free[side][hi] & bit ;
+>>>>>>>
+
+<<<<<<<
+	hi = char_bit_get( &bit, tw->load_type ) ;
+	if( ( card[hi] & bit ) == 0 ){
+=======
+	if( fighter_extra( tw->load_type ) ) card[hi = 0] = bit = 1 ;
+	else hi = char_bit_get( &bit, tw->load_type ) ;
+	if( ( card[hi] & bit ) == 0 ){
+>>>>>>>

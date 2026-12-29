@@ -1,0 +1,147 @@
+import { Theme, Ink, Face, Words, Side } from "look.slint";
+import { Key } from "key.slint";
+
+export global RideView {
+    // Of all the work, 0 to 1.
+    in property <float> share;
+    // What is being made now.
+    in property <string> doing;
+    in property <bool> stopping;
+    // The added fighters' pictures, made of the person's own ROM a moment ago. Empty until then.
+    in property <[image]> portraits: [@image-url(""), @image-url(""), @image-url(""), @image-url("")];
+    callback stop;
+}
+
+// A fighter who fills with color from the bottom. Above that is only a shape.
+component Fighter inherits Rectangle {
+    in property <string> name;
+    in property <image> portrait;
+    in property <color> fill;
+    in property <color> on;
+    // Of this fighter's part of the work.
+    in property <float> share;
+    in property <length> foot;
+    in property <color> back;
+    background: root.back;
+    clip: true;
+    property <length> level: root.height * clamp(root.share, 0, 1);
+    animate level { duration: 260ms; easing: ease-out; }
+    // Whole at the foot, and wider than its column: these figures reach out of it.
+    property <length> side: root.height * 0.78;
+    property <float> there: root.portrait.width > 0 ? 1 : 0;
+    animate there { duration: 420ms; easing: ease-out-expo; }
+
+    property <length> letters: min(root.height * 0.2, (root.width - 2 * Theme.margin) / max(0.1, Ink.width(root.name, Face.poster)));
+    Words {
+        x: root.width / 2;
+        y: 34px;
+        text: root.name;
+        face: Face.poster;
+        size: root.letters;
+        side: Side.center;
+        color: Theme.char(0.34);
+    }
+    Image {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height + root.side * (1 - root.there);
+        width: root.side;
+        height: root.side;
+        source: root.portrait;
+        colorize: Theme.char(0.30);
+    }
+    Rectangle {
+        x: 0px;
+        y: root.height - root.level;
+        width: 100%;
+        height: root.level;
+        background: root.fill;
+        clip: true;
+        Words {
+            x: root.width / 2;
+            y: 34px - parent.y;
+            text: root.name;
+            face: Face.poster;
+            size: root.letters;
+            side: Side.center;
+            color: root.on;
+        }
+        Image {
+            x: (root.width - self.width) / 2;
+            y: root.height - self.height + root.side * (1 - root.there) - parent.y;
+            width: root.side;
+            height: root.side;
+            source: root.portrait;
+        }
+    }
+}
+
+export component Ride inherits Rectangle {
+    property <length> band: round(clamp(root.height * 0.21, 120px, 210px) / 1px) * 1px;
+    background: Theme.ink;
+    clip: true;
+    public function take() { stop.take(); }
+
+    for who[n] in [
+        { name: "KYOSUKE", fill: Theme.violet, on: Theme.yellow },
+        { name: "YUN", fill: Theme.wine, on: Theme.white },
+        { name: "MAKI", fill: Theme.yellow, on: Theme.red },
+        { name: "VEGA", fill: Theme.red, on: Theme.yellow },
+    ]: Fighter {
+        x: round(root.width * n / 4 / 1px) * 1px;
+        y: 0px;
+        width: round(root.width * (n + 1) / 4 / 1px) * 1px - self.x;
+        height: root.height - root.band;
+        name: who.name;
+        portrait: RideView.portraits[n];
+        fill: who.fill;
+        on: who.on;
+        back: Theme.char(mod(n, 2) == 0 ? 0.10 : 0.14);
+        share: RideView.share * 4 - n;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: root.height - root.band;
+        width: root.width - stop.width;
+        height: root.band;
+        background: Theme.white;
+        clip: true;
+        percent := Words {
+            property <string> widest: "100%";
+            x: parent.width - Theme.margin;
+            y: (parent.height - self.size * Theme.cap) / 2;
+            text: floor(RideView.share * 100) + "%";
+            face: Face.poster;
+            size: root.band * 0.72;
+            side: Side.right;
+        }
+        property <string> text: RideView.stopping ? "STOPPING" : "TAKING YOU FOR A RIDE";
+        property <length> room: self.width - 3 * Theme.margin - percent.size * Ink.width(percent.widest, Face.poster);
+        property <length> size: min(root.band * 0.5, self.room / max(0.1, Ink.width("TAKING YOU FOR A RIDE", Face.poster)));
+        property <length> all: self.size * Theme.cap + 24px + 26px * Theme.cap;
+        Words {
+            x: Theme.margin;
+            y: (parent.height - parent.all) / 2;
+            text: parent.text;
+            face: Face.poster;
+            size: parent.size;
+        }
+        Words {
+            x: Theme.margin;
+            y: (parent.height + parent.all) / 2 - self.size * Theme.cap;
+            text: RideView.doing;
+            size: 26px;
+        }
+    }
+    stop := Key {
+        x: root.width - self.width;
+        y: root.height - root.band;
+        width: round(root.width / 7 / 1px) * 1px;
+        height: root.band;
+        text: "Stop";
+        enabled: !RideView.stopping;
+        fill: Theme.char(0.16);
+        text-color: self.enabled ? Theme.white : Theme.char(0.5);
+        go => { RideView.stop(); }
+    }
+}

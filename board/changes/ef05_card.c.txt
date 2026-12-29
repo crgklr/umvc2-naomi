@@ -1,0 +1,32 @@
+Who is at which place of the globe.
+
+<<<<<<<
+#include "select.h"
+=======
+#include "select.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+&ef05_pos_tbl[ew->pl_type]
+=======
+&sel_globe_pos( ew->pl_type )
+>>>>>>>
+
+<<<<<<<
+ef05_cell_tbl[tw->load_type].col
+=======
+sel_globe_cell( tw->load_type ).col
+>>>>>>>
+
+<<<<<<<
+ef05_cell_tbl[tw->load_type].row
+=======
+sel_globe_cell( tw->load_type ).row
+>>>>>>>
+
+<<<<<<<
+	return ef05_grid_tbl[sel_w.cur_row[side]][sel_w.cur_col[side]] ;
+=======
+	return sel_grid_character( sel_w.cur_col[side], sel_w.cur_row[side] ) ;
+>>>>>>>

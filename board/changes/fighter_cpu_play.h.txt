@@ -1,0 +1,14 @@
+UMVC2's own header. Before the first fight of a game pl_work_set has the computer choose its first move while nobody has an opponent yet. The PC
+crashes there (UMVC2's issues 1, 2 and 7) and the arcade would read the BIOS: no opponent is one who stands and does nothing.
+
+<<<<<<<
+s.airborne = e->pl_stance == STANCE_AIR;
+=======
+s.airborne = e && e->pl_stance == STANCE_AIR;
+>>>>>>>
+
+<<<<<<<
+s.attacking = (e->cg_atck_flag
+=======
+s.attacking = e && (e->cg_atck_flag
+>>>>>>>

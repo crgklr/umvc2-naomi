@@ -1,0 +1,63 @@
+What symbols.txt of the decompilation has no address for. Capcom's tables were found in the ROM by their contents (each is there once), the
+variables read off the ROM's code. With a file behind it a name is private to that file.
+
+0C23C692 pl_size_tbl
+0C23C9C4 prio_ofs_tbl
+0C23C59C weight_tbl
+0C23E620 air_dash_y_tbl
+0C23D938 jump_limit_tbl
+0C23DA24 jump_limit_up_tbl
+0C23CE28 jump_spd_tbl
+0C23E2E6 sjump_ctrl_tbl
+0C23E270 sjump_fall_tbl
+0C23E098 sjump_limit_tbl
+0C23E184 sjump_limit_up_tbl
+0C23DB10 sjump_spd_tbl
+0C2D976C spr_set_tex_cnt
+0C2D977C spr_set_size
+0C23B070 def_team_tbl
+0C22D1A8 demo_pl_tbl
+0C25DB44 ef05_pos_tbl
+0C22FF28 ef05_cell_tbl
+0C25E074 ef05_grid_tbl
+0C2FB2D8 hit_len0 hit
+0C2FB2DC hit_len1 hit
+0C2FB2E0 hit_len2 hit
+0C2FB2E4 hit_len3 hit
+0C2FB344 shl11_02_lw shl11_02
+0C2FB348 shl11_02_ew_w shl11_02
+0C2FB38C shl20_01_pl_lw shl20_01
+0C2FB390 shl20_01_lw shl20_01
+0C2FB2F0 local_w s_pl35
+0C283054 spr_attr sprite
+0C283068 cell_no_buff sprite
+0C23B154 col_sw_tbl select
+0C25DE08 ef05_uv_tbl ef05
+0C25DFF4 ef05_bit_tbl ef05_card
+0C25E964 sel_spin_pos_tbl sel_spin
+0C25E2EC sel_turn_ang_tbl sel_turn
+0C25E700 sel_door_pos2_tbl sel_light
+0C25E730 sel_light_pos_tbl sel_light
+0C25E778 sel_glow_pos_tbl sel_light
+0C25E7A8 sel_glow_uv_tbl sel_light
+0C25E810 sel_glow_step_tbl sel_light
+0C25E298 sel_name_pos_tbl sel_name
+0C22CFEC cell_tbl sel_sub
+0C22CFFC face_tbl sel_sub
+0C22D03C name_tbl sel_sub
+0C22D078 name2_tbl sel_sub
+0C22D0B4 rank_mark_tbl sel_sub
+0C22D108 letter_tbl sel_sub
+0C22D134 score_num_tbl sel_sub
+0C22D141 rank_num_tbl sel_sub
+0C22D150 win_num_tbl sel_sub
+0C22D15F rank_pos_tbl sel_sub
+0C22D16F rank_line_tbl sel_sub
+0C23B04A name_cell_tbl sel_sub
+0C23A89C tex05_thd tex_load
+0C23A8BC tex09_thd tex_load
+0C23A914 tex0e_thd tex_load
+0C22B3AC score_pos_tbl tex_load
+0C230700 rank_frame_pos3_tbl rank_frame
+0C25EC78 rank_frame_pos_tbl rank_frame
+0C25EC9C rank_frame_rot rank_frame

@@ -1,0 +1,40 @@
+The strip, the name and the standing figure.
+
+<<<<<<<
+#include "player.h"
+=======
+#include "player.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+	no = face_tbl[pl_work[pl].load_type] ;
+=======
+	if( arcade_face_set( pl ) ) return ;
+	no = face_tbl[pl_work[pl].load_type] ;
+>>>>>>>
+
+<<<<<<<
+	int j ;
+
+	if( no >= 27 ) no -= 3 ;
+=======
+	int j ;
+
+	if( arcade_stand_set( pl ) ) return ;
+	if( no >= 27 ) no -= 3 ;
+>>>>>>>
+
+<<<<<<<
+	nlCommonTextureReloadA( 0x81c, ( Uint32 * )FACE2_TEX ) ;
+=======
+	nlCommonTextureReloadA( 0x81c, ( Uint32 * )FACE2_TEX ) ;
+	arcade_stand_sent( 0 ) ;
+>>>>>>>
+
+<<<<<<<
+	nlCommonTextureReloadA( 0x81d, ( Uint32 * )( FACE2_TEX + 0x4800 ) ) ;
+=======
+	nlCommonTextureReloadA( 0x81d, ( Uint32 * )( FACE2_TEX + 0x4800 ) ) ;
+	arcade_stand_sent( 1 ) ;
+>>>>>>>

@@ -1,0 +1,156 @@
+// Every color, typeface and measure of the screens. The way it is built is Booty's; the colors are those of UMVC2's logo.
+
+import "../assets/fonts/BootyPoster.ttf";
+import "../assets/fonts/BootyLabel.ttf";
+import "../assets/fonts/BootyBody.ttf";
+import "../assets/fonts/LiberationMono-Bold.ttf";
+
+// Cuts of Archivo. Poster: names and headings. Label: words on keys. Body: sentences. And Liberation Mono. Code: names of files.
+@rust-attr(derive(Eq, Hash))
+export enum Face { poster, label, body, code }
+
+export global Theme {
+    out property <color> ink: #0d090c;
+    out property <color> white: #ffffff;
+    // MARVEL's lettering and what is around it, CAPCOM's, and the 2.
+    out property <color> yellow: #ffe60a;
+    out property <color> red: #d5142b;
+    out property <color> violet: #4a29d9;
+    out property <color> pink: #f50fb4;
+    // The dark reds of the select screen: behind the finished ROM, and behind Yun.
+    out property <color> maroon: #3a0618;
+    out property <color> wine: #7d0f35;
+
+    // Text keeps this far from the edge of its block.
+    out property <length> margin: 24px;
+    // Height of a capital letter, per unit of type size, and the space above it in a line of text.
+    out property <float> cap: 0.688;
+    out property <float> above-cap: 0.19;
+    out property <length> body-size: 28px;
+
+    pure public function family(face: Face) -> string {
+        face == Face.poster ? "Booty Poster" : face == Face.label ? "Booty Label" : face == Face.code ? "Liberation Mono" : "Booty Body"
+    }
+
+    // Ink, lightened by this much: the greys.
+    pure public function char(by: float) -> color {
+        root.white.mix(root.ink, by)
+    }
+
+    // A block's color, a step away from its words: darker under white ones, lighter under ink.
+    pure public function tone(fill: color, words: color, by: float) -> color {
+        (words == root.ink ? #ffffff : #000000).mix(fill, by)
+    }
+}
+
+// Lettering measured by its ink, per unit of type size.
+export global Ink {
+    pure callback width(text: string, face: Face) -> float;
+    pure callback left(text: string, face: Face) -> float;
+    // A sentence as lines that fit. The first one starts after `taken`.
+    pure callback wrap(text: string, width: length, size: length, taken: length) -> [string];
+}
+
+export enum Side { left, center, right }
+
+// One line of lettering placed by its ink: `x` is where the ink starts, ends or is centered,
+// and `y` is the top of the capitals.
+export component Words {
+    in property <string> text;
+    in property <Face> face: Face.body;
+    in property <length> size: Theme.body-size;
+    in property <color> color: Theme.ink;
+    in property <Side> side: Side.left;
+    width: 0px;
+    height: 0px;
+    Text {
+        property <float> ink-left: Ink.left(root.text, root.face);
+        x: -root.size * (root.side == Side.left ? self.ink-left
+            : self.ink-left + Ink.width(root.text, root.face) * (root.side == Side.right ? 1 : 0.5));
+        y: -root.size * Theme.above-cap;
+        text: root.text;
+        color: root.color;
+        font-family: Theme.family(root.face);
+        font-size: root.size;
+        font-weight: root.face == Face.code ? 700 : 400;
+        wrap: no-wrap;
+    }
+}
+
+// The same, reading from top to bottom. `x` is the top of the capitals, on the right; `y` is where the ink starts.
+export component Down {
+    in property <string> text;
+    in property <Face> face: Face.body;
+    in property <length> size: Theme.body-size;
+    in property <color> color: Theme.ink;
+    width: 0px;
+    height: 0px;
+    Words {
+        transform-rotation: 90deg;
+        transform-origin: { x: 0px, y: 0px };
+        text: root.text;
+        face: root.face;
+        size: root.size;
+        color: root.color;
+    }
+}
+
+// Up to three lines of poster lettering, each as wide as `room` lets it be. `tall` is what they take.
+export component Poster {
+    in property <[string]> lines;
+    in property <length> room;
+    in property <length> largest: 999px;
+    in property <length> gap: 20px;
+    in property <color> color: Theme.ink;
+    in property <Side> side: Side.left;
+    pure function size(n: int) -> length { min(root.largest, root.room / max(0.1, Ink.width(root.lines[n], Face.poster))) }
+    pure function step(n: int) -> length { n >= root.lines.length ? 0px : root.size(n) * Theme.cap + root.gap }
+    out property <length> tall: root.step(0) + root.step(1) + root.step(2) - root.gap;
+    width: 0px;
+    height: 0px;
+    for line[n] in root.lines: Words {
+        y: (n > 0 ? root.step(0) : 0px) + (n > 1 ? root.step(1) : 0px);
+        text: line;
+        face: Face.poster;
+        size: root.size(n);
+        side: root.side;
+        color: root.color;
+    }
+}
+
+// A sentence or two, which may begin with the name of a file, set as code. `tall` is the space it takes, from the top of the first capitals to the foot of the last line.
+export component Paragraph {
+    in property <string> code;
+    in property <string> text;
+    in property <length> room;
+    in property <length> size: Theme.body-size;
+    in property <length> lead: root.size * 1.36;
+    in property <color> color: Theme.ink;
+    in property <Side> side: Side.left;
+    property <[string]> lines: root.text == "" ? [] : Ink.wrap(root.text, root.room, root.size, root.taken);
+    out property <length> tall: root.lines.length == 0 ? 0px : (root.lines.length - 1) * root.lead + root.size * Theme.cap;
+    width: 0px;
+    height: 0px;
+    // The name on its own piece of ground, as wide as it is and no wider than there is room.
+    property <length> pad: round(root.size * 0.36 / 1px) * 1px;
+    property <length> letters: min(root.size * 0.86, (root.room - 2 * root.pad) / max(0.1, Ink.width(root.code, Face.code)));
+    property <length> ground: root.code == "" ? 0px : root.letters * Ink.width(root.code, Face.code) + 2 * root.pad;
+    property <length> taken: root.code == "" ? 0px : root.ground + root.size * 0.3;
+    if root.code != "": Rectangle {
+        x: 0px;
+        y: (root.size * Theme.cap - self.height) / 2;
+        width: root.ground;
+        height: root.size * 1.3;
+        border-radius: root.size * 0.2;
+        background: root.color.with-alpha(0.16);
+        Words {
+            x: root.pad;
+            y: (parent.height - root.letters * 0.66) / 2;
+            text: root.code;
+            face: Face.code;
+            size: root.letters;
+            color: root.color;
+        }
+    }
+    for line[n] in root.lines: Words { x: n == 0 ? root.taken : 0px; y: n * root.lead; text: line; size: root.size; side: root.side; color: root.color; }
+}

@@ -1,0 +1,35 @@
+An added stage is set up by its own code.
+
+<<<<<<<
+void stage_set( void )
+{
+=======
+#include "arcade_stages.h"
+void stage_set( void )
+{
+>>>>>>>
+
+<<<<<<<
+	light_amb_set( 1.0f ) ;
+	stage_back_set() ;
+=======
+	light_amb_set( 1.0f ) ;
+	stage_back_set() ;
+	arcade_stage_draw_set( stage_no == STAGE_MOD_BASE ) ;
+	if( stage_no == STAGE_MOD_BASE ){
+		arcade_stage_set() ;
+		return ;
+	}
+>>>>>>>
+
+<<<<<<<
+static void stage_back_set( void )
+{
+=======
+static void stage_back_set( void )
+{
+	if( stage_no == STAGE_MOD_BASE ){
+		back_color_set( 0 ) ;
+		return ;
+	}
+>>>>>>>

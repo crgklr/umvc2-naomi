@@ -1,0 +1,186 @@
+import { Theme, Ink, Face, Words, Poster, Paragraph, Side } from "look.slint";
+import { Key, Keyboard } from "key.slint";
+
+export enum ZoneState { empty, reading, here, wrong }
+
+export struct ZoneFace {
+    state: ZoneState,
+    // The game's name, or what is wrong, in up to three lines of capitals.
+    lines: [string],
+    note: string,
+}
+
+// One side of the outline: dashes, the first and the last of which close the corners. With `open` 0 it is one solid line.
+component Dashes inherits Rectangle {
+    in property <bool> across;
+    in property <length> thick;
+    in property <color> ink;
+    in property <float> open;
+    property <length> long: root.across ? root.width : root.height;
+    property <int> count: max(2, round(root.long / 56px));
+    property <length> gap: root.thick * 2.2;
+    property <length> dash: (root.long - (root.count - 1) * root.gap) / root.count;
+    for n in root.count: Rectangle {
+        property <length> start: round(n * (root.dash + root.gap) / 1px) * 1px;
+        property <length> size: n == root.count - 1 ? root.long - self.start : root.dash + root.gap * (1 - root.open) + 1px;
+        x: root.across ? self.start : 0px;
+        y: root.across ? 0px : self.start;
+        width: root.across ? self.size : root.thick;
+        height: root.across ? root.thick : self.size;
+        background: root.ink;
+    }
+}
+
+// A file, with an arrow while it is missing and a check mark when it is there.
+export component Sheet inherits Rectangle {
+    in property <color> paper;
+    in property <color> mark;
+    in property <bool> done;
+    height: self.width * 1.3;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 100;
+        viewbox-height: 130;
+        fill: root.paper;
+        commands: "M 0 0 L 70 0 L 100 30 L 100 130 L 0 130 Z";
+    }
+    if !root.done: Path {
+        x: parent.width * 0.16;
+        y: parent.height * 0.26;
+        width: parent.width * 0.68;
+        height: parent.height * 0.508;
+        viewbox-width: 68;
+        viewbox-height: 66;
+        fill: root.mark;
+        commands: "M 22 0 L 46 0 L 46 30 L 68 30 L 34 66 L 0 30 L 22 30 Z";
+    }
+    if root.done: Path {
+        x: parent.width * 0.15;
+        y: parent.height * 0.34;
+        width: parent.width * 0.7;
+        height: parent.width * 0.55;
+        viewbox-width: 70;
+        viewbox-height: 55;
+        fill: root.mark;
+        commands: "M 0 27 L 12 15 L 27 30 L 57 0 L 70 12 L 27 55 Z";
+    }
+}
+
+// Where one of the ROMs is dropped. All of it is one button, too: it opens the system's window for picking a file.
+export component Zone inherits Rectangle {
+    in property <ZoneFace> face;
+    in property <color> fill;
+    // A file is held over it now.
+    in property <bool> over;
+    callback choose;
+
+    property <bool> wrong: root.face.state == ZoneState.wrong;
+    property <bool> here: root.face.state == ZoneState.here;
+    property <bool> down: touch.pressed || root.over;
+    // It lights up white under a press, and for as long as a file is held over it. What is on it changes its color halfway.
+    property <float> light: root.down ? 1 : 0;
+    animate light { duration: root.down ? 0ms : 140ms; }
+    property <bool> bright: root.light > 0.5;
+    property <color> field: root.wrong ? Theme.white : root.fill;
+    property <color> now-field: touch.has-hover ? Theme.tone(root.field, root.wrong ? Theme.ink : Theme.white, root.wrong ? 0 : 0.12) : root.field;
+    animate now-field { duration: 90ms; }
+    property <color> on: root.bright || root.wrong ? Theme.ink : Theme.yellow;
+    property <color> line: root.wrong && !root.bright ? Theme.ink : root.bright ? root.fill : root.here ? Theme.yellow : Theme.white;
+    background: Theme.white.mix(root.now-field, root.light);
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.face.lines[0] + " " + root.face.lines[1] + ". " + root.face.note;
+    accessible-action-default => { root.choose(); }
+
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        pointer-event(event) => { if (event.kind == PointerEventKind.down) { Keyboard.used = false; } }
+        clicked => { root.choose(); }
+    }
+
+    // Dashed while the ROM is missing, closed when it is there.
+    property <length> inset: 28px;
+    property <length> thick: 8px;
+    property <float> open: root.over || root.here || root.face.state == ZoneState.reading ? 0 : 1;
+    animate open { duration: 160ms; easing: ease-out; }
+    for side in 4: Dashes {
+        across: side < 2;
+        x: side == 3 ? root.width - root.inset - root.thick : root.inset;
+        y: side == 1 ? root.height - root.inset - root.thick : root.inset;
+        width: side < 2 ? root.width - 2 * root.inset : root.thick;
+        height: side < 2 ? root.thick : root.height - 2 * root.inset;
+        thick: root.thick;
+        ink: root.line;
+        open: root.open;
+    }
+
+    // What is in it, from the top down, in the middle.
+    property <length> room: root.width - 2 * (root.inset + root.thick) - 56px;
+    property <length> inside: root.height - 2 * (root.inset + root.thick) - 48px;
+    property <length> gap: root.inside * (root.wrong ? 0.06 : 0.07);
+    property <length> key-tall: root.here || root.face.state == ZoneState.reading ? 0px : clamp(root.inside * 0.15, 56px, 76px);
+    property <length> all: sheet.height + root.gap + name.tall + root.gap + note.tall + (root.key-tall > 0px ? root.gap + root.key-tall : 0px);
+    property <length> top: (root.height - root.all) / 2;
+    sheet := Sheet {
+        property <length> tall: root.inside * (root.wrong ? 0.18 : 0.26);
+        property <bool> bob;
+        x: (root.width - self.width) / 2;
+        y: root.top - (self.bob ? 10px : 0px);
+        animate y { duration: 300ms; easing: ease-in-out-quad; }
+        width: self.tall / 1.3;
+        paper: root.on;
+        mark: root.bright ? root.fill : root.wrong ? Theme.white : root.fill;
+        done: root.here;
+        visible: !root.wrong;
+        Timer {
+            interval: 320ms;
+            running: root.over || root.face.state == ZoneState.reading;
+            triggered => { sheet.bob = !sheet.bob; }
+            changed running => { if (!self.running) { sheet.bob = false; } }
+        }
+    }
+    // What is wrong is marked, not drawn as a file.
+    if root.wrong: Path {
+        x: sheet.x + (sheet.width - self.width) / 2;
+        y: root.top;
+        width: sheet.height;
+        height: sheet.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: root.fill;
+        commands: "M 20 0 L 50 30 L 80 0 L 100 20 L 70 50 L 100 80 L 80 100 L 50 70 L 20 100 L 0 80 L 30 50 L 0 20 Z";
+    }
+    name := Poster {
+        x: root.width / 2;
+        y: root.top + sheet.height + root.gap;
+        lines: root.face.lines;
+        room: root.room;
+        // What the picture, the note and the key leave for it.
+        largest: min(root.inside * 0.25, ((root.inside - sheet.height - note.tall - (root.key-tall > 0px ? root.key-tall + 3 * root.gap : 2 * root.gap)) / max(1, root.face.lines.length) - self.gap) / Theme.cap);
+        gap: root.inside * 0.035;
+        side: Side.center;
+        color: root.on;
+    }
+    note := Paragraph {
+        x: root.width / 2;
+        y: name.y + name.tall + root.gap;
+        text: root.face.note;
+        room: root.room;
+        size: clamp(root.inside * 0.05, 19px, 26px);
+        side: Side.center;
+        color: root.bright || root.wrong ? Theme.ink : Theme.white;
+    }
+    // Nobody can click with a file in hand.
+    if root.key-tall > 0px && !root.over: Key {
+        x: (root.width - self.width) / 2;
+        y: root.top + root.all - self.height;
+        width: min(root.room, max(240px, self.height * 3.6));
+        height: root.key-tall;
+        face: Face.poster;
+        size: self.height * 0.5 / Theme.cap;
+        text: "CHOOSE FILE";
+        fill: Theme.ink;
+        go => { root.choose(); }
+    }
+}

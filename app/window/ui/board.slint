@@ -1,0 +1,83 @@
+import { Theme } from "look.slint";
+
+// A NAOMI with its lid open, and the game's cartridge beside it, which then goes in. `width` is the board's; the pictures are
+// cut from one picture by tools/cut_board.py, and every number here is in thousandths of the board's width.
+export component Board inherits Rectangle {
+    // Set once the screen is there: the show begins.
+    in property <bool> go;
+    // 0 until the cartridge hits, then 1: what lands with it.
+    out property <float> hit: root.ms >= root.lands ? 1 : 0;
+
+    height: self.width * 0.822;
+    property <length> unit: self.width / 1000;
+
+    // The show, in milliseconds.
+    property <float> rises: 620;
+    property <float> arrives: 1140;
+    property <float> falls: 1260;
+    property <float> lands: 1340;
+    property <float> ends: 1720;
+    property <float> ms: root.go ? root.ends : 0;
+    animate ms { duration: root.ends * 1ms; easing: linear; }
+    pure function part(from: float, to: float) -> float { clamp((root.ms - from) / (to - from), 0, 1) }
+    pure function smooth(x: float) -> float { x * x * (3 - 2 * x) }
+
+    // From beside the board to over its place, higher than it on the way, and down.
+    property <float> way: root.smooth(root.part(root.rises, root.arrives));
+    property <float> fall: root.part(root.falls, root.lands);
+    property <float> lift: root.smooth(root.part(root.rises, root.rises + 260)) * (1 - root.fall * root.fall);
+    // The blow goes through the board, and it settles.
+    property <float> after: root.part(root.lands, root.ends);
+    property <length> jolt: root.hit * 16 * root.unit * (1 - root.after) * (1 - root.after) * cos(root.after * 900deg);
+
+    board-shadow := Image {
+        x: -46 * root.unit;
+        y: -22 * root.unit;
+        width: 1120 * root.unit;
+        height: self.width * (self.source.height / self.source.width);
+        source: @image-url("../assets/board/board_shadow.png");
+        opacity: 0.85;
+    }
+    Image {
+        y: root.jolt;
+        width: 100%;
+        height: self.width * (self.source.height / self.source.width);
+        source: @image-url("../assets/board/board.png");
+    }
+
+    property <length> cart-x: (1057 + (64 - 1057) * root.way) * root.unit;
+    property <length> cart-y: (408 + (34 - 408) * root.way - 60 * root.lift) * root.unit + root.jolt;
+    property <float> size: 1 + 0.1 * root.lift;
+    // Nearer to the eye it is larger, around its middle.
+    property <length> cart-w: 764 * root.unit * root.size;
+    property <length> cart-h: 406 * root.unit * root.size;
+    property <length> middle-x: root.cart-x + 382 * root.unit;
+    property <length> middle-y: root.cart-y + 203 * root.unit;
+    // The higher it is, the farther away and the fainter its shadow. In its place it has none.
+    Image {
+        width: root.cart-w * 1.157;
+        height: root.cart-h * 1.296;
+        x: root.middle-x - self.width / 2 + (10 + 26 * root.lift) * root.unit;
+        y: root.middle-y - self.height / 2 + (24 + 90 * root.lift) * root.unit;
+        source: @image-url("../assets/board/cartridge_shadow.png");
+        opacity: (0.7 - 0.2 * root.lift) * (1 - root.fall);
+    }
+    cartridge := Image {
+        x: root.middle-x - root.cart-w / 2;
+        y: root.middle-y - root.cart-h / 2;
+        width: root.cart-w;
+        height: root.cart-h;
+        source: @image-url("../assets/board/cartridge.png");
+    }
+    // It lights up white as it hits, like everything here that is pressed. It is there before that, too faint to see: made in the
+    // moment it hits, it would take the time of the first frames of the blow.
+    if root.after < 0.5: Image {
+        x: cartridge.x;
+        y: cartridge.y;
+        width: cartridge.width;
+        height: cartridge.height;
+        source: cartridge.source;
+        colorize: white;
+        opacity: root.hit > 0 ? 1 - root.after * 2 : 0.005;
+    }
+}

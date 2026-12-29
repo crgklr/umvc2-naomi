@@ -1,0 +1,63 @@
+The same for the pictures, and those of the select screen.
+
+<<<<<<<
+pic_file_tbl[pl_w->load_type]
+=======
+arcade_file( pic_file_tbl, pl_w->load_type )
+>>>>>>>
+
+<<<<<<< 2
+vs_file_tbl[pl_w->load_type]
+=======
+arcade_file( vs_file_tbl, pl_w->load_type )
+>>>>>>>
+
+<<<<<<<
+if( ( 1 << ( pl_w->load_type - 32 ) ) & 0x04000042 )
+=======
+if( !fighter_extra( pl_w->load_type ) && ( ( 1 << ( pl_w->load_type - 32 ) ) & 0x04000042 ) )
+>>>>>>>
+
+<<<<<<<
+	file_load2( pl_file_tbl[pl_w->load_type], adrs, 1 ) ;
+=======
+	file_load2( arcade_file( pl_file_tbl, pl_w->load_type ), adrs, 1 ) ;
+	if( fighter_extra( pl_w->load_type ) ){
+		arcade_fighter_set( pl_w, no, col_no_tbl[pl_w->pl_index] ) ;
+		return ;
+	}
+>>>>>>>
+
+<<<<<<<
+#include "player.h"
+=======
+#include "player.h"
+#include "arcade_select.h"
+>>>>>>>
+
+<<<<<<<
+	Meltw( ( Uint16 * )TEX_ADRS, ( Uint16 * )Sys->tex_buff ) ;
+	file_load( FILE_DM01POL, ( void * )DM01_OBJ_ADRS, 0 ) ;
+=======
+	Meltw( ( Uint16 * )TEX_ADRS, ( Uint16 * )Sys->tex_buff ) ;
+	arcade_select_load() ;
+	file_load( FILE_DM01POL, ( void * )DM01_OBJ_ADRS, 0 ) ;
+>>>>>>>
+
+<<<<<<<
+void tex_load_stage( void )
+{
+=======
+#include "arcade_stages.h"
+void tex_load_stage( void )
+{
+>>>>>>>
+
+<<<<<<<
+	obj_stg = OBJ_FILE_AT( STG_OBJ_ADRS ) ;
+	for(
+=======
+	obj_stg = OBJ_FILE_AT( STG_OBJ_ADRS ) ;
+	arcade_stage_unpack() ;
+	for(
+>>>>>>>

@@ -1,0 +1,18 @@
+# The compiler that comes with the app, so that it can compile a newer UMVC2 on the computer it runs on: cc1, as and ld, which are GCC 9.4.0 and
+# binutils 2.34 for the NAOMI's processor, the SH-4, with the settings of DragonMinded's libnaomi toolchain, C only. Made here for Linux and for
+# Windows. All of them make the same code, to the last byte, and none needs anything of the system but its kernel. build.sh uses this.
+FROM docker.io/library/debian:trixie-slim AS sources
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl ca-certificates xz-utils bzip2 flex bison gawk file m4 \
+    gcc-mingw-w64-x86-64-win32 g++-mingw-w64-x86-64-win32
+WORKDIR /s
+COPY sources.sh /
+RUN /sources.sh
+COPY compilers.sh answers.txt /
+
+FROM sources AS linux
+ARG JOBS=4
+RUN JOBS=$JOBS /compilers.sh linux /s /out && rm -rf /s
+
+FROM sources AS windows
+ARG JOBS=4
+RUN JOBS=$JOBS /compilers.sh windows /s /out && rm -rf /s

@@ -1,0 +1,48 @@
+An added fighter's files and sounds, and an added stage's, which are not in the game's tables: those of the arcade end at 59.
+
+<<<<<<<
+pl_file_tbl[pl_w->load_type]
+=======
+arcade_file( pl_file_tbl, pl_w->load_type )
+>>>>>>>
+
+<<<<<<<
+	dat = ( Sint32 * )pl_data_adrs_tbl[no] ;
+=======
+	if( fighter_extra( pl_w->load_type ) ){
+		arcade_fighter_set( pl_w, no, col_no_tbl[no] ) ;
+		return ;
+	}
+	dat = ( Sint32 * )pl_data_adrs_tbl[no] ;
+>>>>>>>
+
+<<<<<<< 2
+pl_snd_file_tbl[pl_work[i].load_type]
+=======
+arcade_sound_file( pl_work[i].load_type )
+>>>>>>>
+
+<<<<<<<
+].adrs, pl_snd_adrs[i],
+=======
+].adrs, arcade_sound_adrs( i, pl_snd_adrs[i] ),
+>>>>>>>
+
+<<<<<<<
+static void stg_load_req( void )
+{
+	const FILE_DATA *file ;
+
+=======
+#include "arcade_stages.h"
+static void stg_load_req( void )
+{
+	const FILE_DATA *file ;
+	const ARCADE_STAGE *added = arcade_stage_load() ;
+
+	if( added ){
+		dma_req( 2, added->src, STG_OBJ_ADRS, added->size ) ;
+		dma_req( 3, added->tex_src, added->tex_adrs, added->tex_size ) ;
+		return ;
+	}
+>>>>>>>

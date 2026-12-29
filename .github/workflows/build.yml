@@ -1,0 +1,229 @@
+# Builds the app for Windows, Mac and Linux, and tests it on each. No ROM is needed for any of it, and none is here.
+#
+# A tag like 1.0.0 also makes a release of it. It stays a draft: the packages are tried with the ROMs before anyone gets them.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["[0-9]*"]
+    paths-ignore: ["**.md", "docs/**", "dev/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST: 1.100.1
+
+jobs:
+  # The compiler for the NAOMI, as it comes with the app. It is only made again when something in toolchain/ has changed.
+  compiler:
+    strategy:
+      matrix:
+        system: [linux, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps: &compiler
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: made
+        with:
+          path: build/compiler
+          key: compiler-${{ matrix.system }}-${{ hashFiles('toolchain/**') }}
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: |
+          system=${{ matrix.system }}
+          JOBS=$(getconf _NPROCESSORS_ONLN) toolchain/build.sh "${system%%-*}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compiler-${{ matrix.system }}
+          path: build/compiler
+          if-no-files-found: error
+
+  # On its own because it takes long, and Windows and Linux do not need it.
+  compiler-mac:
+    strategy:
+      matrix:
+        include:
+          - { system: macos-arm64, runner: macos-15 }
+          - { system: macos-x86_64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps: *compiler
+
+  # UMVC2, compiled for the NAOMI.
+  umvc2:
+    needs: compiler
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "compiler-{linux,windows}", path: build/compiler, merge-multiple: true }
+      - run: chmod +x build/compiler/linux/{cc1,as,ld}; ls -l build/compiler/*
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: |
+          cd app && cargo run --locked --release -p umvc2-naomi-engine --features maintain --example maintain -- app
+          sha256sum ../build/payload/payload.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: payload
+          path: |
+            build/payload
+            build/kit
+
+  # The packages for Linux and Windows.
+  pack:
+    needs: umvc2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "compiler-{linux,windows}", path: build/compiler, merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { name: payload, path: build }
+      - run: chmod +x build/compiler/linux/{cc1,as,ld}
+      - run: |
+          JOBS=4 MEMORY=12g app/window/packaging/pack.sh packed
+          (cd packed && sha256sum *)
+      - uses: actions/upload-artifact@v7
+        with: { name: Linux and Windows, path: packed, if-no-files-found: error }
+
+  tests:
+    needs: umvc2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "compiler-{linux,windows}", path: build/compiler, merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { name: payload, path: build }
+      - run: chmod +x build/compiler/linux/{cc1,as,ld}
+      - run: rustup toolchain install "$RUST" --profile minimal -c clippy,rustfmt -t x86_64-pc-windows-gnu && rustup default "$RUST"
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libfontconfig-dev gcc-mingw-w64-x86-64
+      - run: |
+          cd app && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked -p umvc2-naomi --target x86_64-pc-windows-gnu -- -D warnings
+      - run: cd app && cargo test --locked
+
+  mac:
+    needs: [umvc2, compiler-mac]
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: compiler-*, path: build/compiler, merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { name: payload, path: build }
+      - run: chmod +x build/compiler/macos-*/{cc1,as,ld}
+      - run: rustup toolchain install "$RUST" --profile minimal -t x86_64-apple-darwin,aarch64-apple-darwin && rustup default "$RUST"
+      - run: app/window/packaging/mac.sh packed
+      - uses: actions/upload-artifact@v7
+        with: { name: Mac, path: packed, if-no-files-found: error }
+      - run: cd app && cargo test --locked
+      - name: UMVC2 compiles to the same
+        run: |
+          mv build/payload want
+          (cd app && cargo run --locked --release -p umvc2-naomi-engine --features maintain --example maintain -- app)
+          cmp build/payload/payload.bin want/payload.bin && echo "the same"
+      - name: The real release of UMVC2 is downloaded and compiles
+        run: cd app && cargo test --locked --release -p umvc2-naomi-engine --lib -- --ignored --nocapture the_real_release
+      - name: It starts
+        run: app/window/packaging/try-mac.sh packed/umvc2-naomi.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: Pictures from an Apple chip, path: pictures }
+
+  # On each system, UMVC2 comes out of the compiler the same, to the last byte. An update of UMVC2 is compiled there like this.
+  windows:
+    needs: pack
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run: { shell: bash }
+    steps:
+      - run: git config --global core.autocrlf false   # the files as they are
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "compiler-{linux,windows}", path: build/compiler, merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { name: payload, path: build }
+      - uses: actions/download-artifact@v8
+        with: { name: Linux and Windows, path: packed }
+      - name: It starts
+        shell: pwsh
+        run: app/window/packaging/try-windows.ps1 packed/umvc2-naomi.exe pictures
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: Pictures from Windows, path: pictures }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - name: UMVC2 compiles to the same
+        run: |
+          mv build/payload want
+          (cd app && cargo run --locked --release -p umvc2-naomi-engine --features maintain --example maintain -- app)
+          cmp build/payload/payload.bin want/payload.bin && echo "the same"
+      - name: The real release of UMVC2 is downloaded and compiles
+        run: cd app && cargo test --locked --release -p umvc2-naomi-engine --lib -- --ignored --nocapture the_real_release
+      - run: cd app && cargo test --locked -p umvc2-naomi-engine
+
+  intel:
+    needs: mac
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: compiler-*, path: build/compiler, merge-multiple: true }
+      - uses: actions/download-artifact@v8
+        with: { name: payload, path: build }
+      - uses: actions/download-artifact@v8
+        with: { name: Mac, path: packed }
+      - run: chmod +x build/compiler/macos-*/{cc1,as,ld}
+      - name: It starts
+        run: app/window/packaging/try-mac.sh packed/umvc2-naomi.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: Pictures from an Intel chip, path: pictures }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - name: UMVC2 compiles to the same
+        run: |
+          mv build/payload want
+          (cd app && cargo run --locked --release -p umvc2-naomi-engine --features maintain --example maintain -- app)
+          cmp build/payload/payload.bin want/payload.bin && echo "the same"
+      - name: The real release of UMVC2 is downloaded and compiles
+        run: cd app && cargo test --locked --release -p umvc2-naomi-engine --lib -- --ignored --nocapture the_real_release
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [pack, tests, windows, mac, intel]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml | head -1)
+          [ "$GITHUB_REF_NAME" = "$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, and app/Cargo.toml says $version"; exit 1; }
+      - uses: actions/download-artifact@v8
+        with: { name: Linux and Windows, path: packed }
+      - uses: actions/download-artifact@v8
+        with: { name: Mac, path: packed }
+      - run: |
+          (cd packed && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --draft --title "umvc2-naomi $GITHUB_REF_NAME" --notes "" packed/*
+        env:
+          GH_TOKEN: ${{ github.token }}

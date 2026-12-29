@@ -1,0 +1,96 @@
+UMVC2's changes to its Dreamcast copy of this file: an added fighter's voice and cries (6 is FIGHTER_VOICE_THROWN). And the songs of the added stages
+(board/arcade_sound.c).
+
+<<<<<<<
+pl_snd_file_tbl[pl_work[i].load_type]
+=======
+arcade_sound_file( pl_work[i].load_type )
+>>>>>>>
+
+<<<<<<<
+	Uint8 v, side ;
+
+	get_2d_pos( &pl_w->pos, scr ) ;
+	pan = ( scr[0] + -320.0f ) / 5.0f ;
+	if( pan < -64 ) pan = -64 ;
+	if( pan > 63 ) pan = 63 ;
+	snd_w.pan = pan ;
+	nlsndControlChange( port_tbl[snd_w.pack[pl_w->work_no]], 16, SND_MIDICH_PAN, pan ) ;
+	if( Sys->voice_type ){
+		tbl = voice_tbl[pl_w->pl_type] ;
+=======
+	Uint8 v, side ;
+
+	if( arcade_fighter_voice( pl_w, no ) ) return ;
+	get_2d_pos( &pl_w->pos, scr ) ;
+	pan = ( scr[0] + -320.0f ) / 5.0f ;
+	if( pan < -64 ) pan = -64 ;
+	if( pan > 63 ) pan = 63 ;
+	snd_w.pan = pan ;
+	nlsndControlChange( port_tbl[snd_w.pack[pl_w->work_no]], 16, SND_MIDICH_PAN, pan ) ;
+	if( Sys->voice_type ){
+		tbl = voice_tbl[pl_w->pl_type] ;
+>>>>>>>
+
+<<<<<<<
+	if( pl_w->vital_new ) voice_req(
+=======
+	int cry = arcade_fighter_hurt( pl_w ) ;
+
+	if( cry ){
+		if( pl_w->vital_new ) voice_req( pl_w, cry ) ;
+	} else if( pl_w->vital_new ) voice_req(
+>>>>>>>
+
+<<<<<<<
+		no = 43 ;
+	}
+	voice_req( pl_w, no ) ;
+=======
+		no = 43 ;
+	}
+	if( host_fighter_work( pl_w->work_no ) ) return ;
+	voice_req( pl_w, no ) ;
+>>>>>>>
+
+<<<<<<<
+	voice_req( em, 42 ) ;
+	voice_req( em, 43 ) ;
+=======
+	voice_req( em, 42 ) ;
+	if( !host_fighter_cry( em, 6 ) ) voice_req( em, 43 ) ;
+>>>>>>>
+
+<<<<<<<
+	s3lIntr() ;
+=======
+	arcade_song_feed() ;
+>>>>>>>
+
+<<<<<<<
+	vol &= 127 ;
+	s3lSetVolume(
+=======
+	vol = arcade_song_vol( vol & 127 ) ;
+	s3lSetVolume(
+>>>>>>>
+
+<<<<<<<
+num = &stream_no_tbl[no] ;
+=======
+file = arcade_song_file( no, stream_no_tbl ) ;
+		num = &file ;
+>>>>>>>
+
+<<<<<<<
+	register const Uint8 *loop ;
+=======
+	register const Uint8 *loop ;
+	Sint32 file ;
+>>>>>>>
+
+<<<<<<<
+loop = &stream_loop_tbl[no] ;
+=======
+loop = &stream_loop_tbl[no < ARCADE_SONG ? no : 0] ;
+>>>>>>>

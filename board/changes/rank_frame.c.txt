@@ -1,0 +1,7 @@
+The frame around the ranking's picture.
+
+<<<<<<<
+ew->pos = rank_frame_pos3_tbl[Sys->rank_char] ;
+=======
+ew->pos = FIGHTER_ROW( Sys->rank_char, rank_frame_pos3_tbl, ( ( VEC3 ){ -36.4f, -29.0f, 54.3f } ) ) ;
+>>>>>>>

@@ -1,0 +1,8 @@
+UMVC2's own file: the mark of a whole vertex is in the lowest bit of this number (app/engine/src/stages/file.rs).
+
+<<<<<<<
+							uv[1] += dv ;
+=======
+							uv[1] += dv ;
+							*( Uint32 * )&uv[1] |= 1 ;
+>>>>>>>
